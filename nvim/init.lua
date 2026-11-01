@@ -222,6 +222,14 @@ vim.pack.add({
         name = "todo-comments.nvim",
         src = "https://github.com/folke/todo-comments.nvim",
     },
+    {
+        name = "nui.nvim",
+        src = "https://github.com/MunifTanjim/nui.nvim",
+    },
+    {
+        name = "hardtime.nvim",
+        src = "https://github.com/m4xshen/hardtime.nvim",
+    },
 })
 
 -- =========================================
@@ -243,7 +251,17 @@ local function safe_setup(name, opts, after)
     end
 end
 
+safe_setup("hardtime", {
+    restriction_mode = "hint", -- warn instead of blocking repeated keys
+    max_time = 1000,
+    max_count = 3,
+    disabled_filetypes = {
+        netrw = true,
+    },
+})
+
 safe_setup("mason", {})
+
 safe_setup("mason-lspconfig", {
     ensure_installed = { "lua_ls", "pyright", "ruff", "ts_ls" },
 })
