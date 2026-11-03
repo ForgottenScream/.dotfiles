@@ -8,6 +8,18 @@ language-servers = ["pyright"]
 formatter = { command = "ruff", args = ["format", "--line-length", "88", "-"] }
 auto-format = false
 
+[language.debugger]
+name = "debugpy"
+transport = "stdio"
+command = "python3"
+args = ["-m", "debugpy.adapter"]
+
+[[language.debugger.templates]]
+name = "source"
+request = "launch"
+completion = [{ name = "entrypoint", completion = "filename", default = "." }]
+args = { program = "{0}" }
+
 [language-server.typescript-language-server]
 command = "typescript-language-server"
 args = ["--stdio"]
@@ -71,3 +83,8 @@ name = "jsonc"
 language-servers = ["vscode-json-language-server"]
 formatter = { command = "prettier", args = ["--parser", "jsonc"] }
 auto-format = false
+
+[[language]]
+name = "rust"
+formatter = { command = "rustfmt", args = ["--edition", "2024", "--config", "max_width=80"] }
+auto-format = true

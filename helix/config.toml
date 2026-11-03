@@ -22,6 +22,14 @@ select = "underline"
 [editor.file-picker]
 hidden = false
 
+[editor.whitespace]
+render = "all"
+
+[editor.whitespace.characters]
+tab = "»"
+space = "·"
+nbsp = "␣"
+
 [keys.insert.t]
 n = "normal_mode"
 
