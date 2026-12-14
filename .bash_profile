@@ -1,1 +1,0 @@
-/home/user/.dotfiles/bash/.bash_profile
