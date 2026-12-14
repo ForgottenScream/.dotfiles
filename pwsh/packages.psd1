@@ -18,4 +18,9 @@
         @{ Name = 'PSScriptAnalyzer' }
         @{ Name = 'Pester'; Version = '[5.0,6.0)' }
     )
+
+    # Known copies outside CurrentUser that are fine to keep (no duplicate warning).
+    IgnoreDuplicates = @(
+        @{ Name = 'Pester'; Version = '3.4.0' }          # Windows inbox, TrustedInstaller-owned
+    )
 }

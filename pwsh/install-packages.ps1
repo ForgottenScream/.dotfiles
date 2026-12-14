@@ -39,12 +39,14 @@ function Resolve-LocalOverlay {
 $base = Import-PowerShellDataFile (Join-Path $PSScriptRoot 'packages.psd1')
 $winget = @($base.WinGet)
 $modules = @($base.PSResource)
+$ignoreDup = @($base.IgnoreDuplicates)
 
 $overlay = Resolve-LocalOverlay -Override $LocalPath
 if ($overlay) {
     $extra = Import-PowerShellDataFile (Join-Path $overlay 'packages.local.psd1')
     $winget += @($extra.WinGet)
     $modules += @($extra.PSResource)
+    $ignoreDup += @($extra.IgnoreDuplicates)
     Write-Verbose "Overlay: $overlay"
 } else {
     Write-Verbose 'Overlay: none found'
@@ -52,6 +54,7 @@ if ($overlay) {
 
 $winget = $winget | Where-Object { $_ } | ForEach-Object { [pscustomobject]$_ }
 $modules = $modules | Where-Object { $_ } | ForEach-Object { [pscustomobject]$_ }
+$ignoreKeys = $ignoreDup | Where-Object { $_ } | ForEach-Object { "$($_.Name)|$($_.Version)" }
 
 $report = [System.Collections.Generic.List[object]]::new()
 function Add-Row ($Kind, $Name, $Have, $Want, $Action, $Result) {
@@ -134,7 +137,7 @@ if (-not $SkipModules) {
     $userModules = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell' 'Modules'   # native separators, -like is literal
     foreach ($m in $modules) {
         Get-Module -ListAvailable -Name $m.Name -Verbose:$false |
-            Where-Object { $_.ModuleBase -notlike "$userModules*" } |
+            Where-Object { $_.ModuleBase -notlike "$userModules*" -and "$($_.Name)|$($_.Version)" -notin $ignoreKeys } |
             ForEach-Object { Write-Warning "Duplicate: $($_.Name) $($_.Version) also in $($_.ModuleBase)" }
     }
 }
