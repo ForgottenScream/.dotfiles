@@ -38,8 +38,8 @@ export LESS_TERMCAP_ZW=$(tput rsupm)
 ######################################
 # XDG Base Directories + PATH
 export XDG_CONFIG_HOME="$HOME/.config"
-export XDG_DATA_HOME="$XDG_CONFIG_HOME/local/share"
-export XDG_CACHE_HOME="$XDG_CONFIG_HOME/cache"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_CACHE_HOME="$HOME/.cache"
 
 case ":$PATH:" in
   *:"$HOME/.local/bin":*) ;;
@@ -54,7 +54,7 @@ esac
 export PATH
 
 
-xrdb -merge ~/.Xresources
+[[ -n $DISPLAY ]] && xrdb -merge ~/.Xresources
 
 ######################################
 # Prompt
@@ -70,20 +70,10 @@ alias l='ls -1t --color=auto --group-directories-first'
 alias grep='grep --color=auto'
 alias diff='diff --color=auto'
 
-alias aliases='vim ~/.bashrc'
-
-alias tool='
-  if command -v curl >/dev/null 2>&1; then
-    curl -fsSL https://christitus.com/linux | sh
-  else
-    echo "Error: curl not found."
-    return 1
-  fi
-'
+alias aliases='nvim ~/.bashrc'
 
 # i3 based aliases
 alias i3config='nvim "${DOTFILES:-$HOME/.dotfiles}/i3/config"'
-alias i3status='nvim "${DOTFILES:-$HOME/.dotfiles}/i3/i3status.conf"'
 
 # Music File Manipulation Aliases
 alias removepicflac='metaflac --remove --block-type=PICTURE,PADDING --dont-use-padding'
