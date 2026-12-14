@@ -10,8 +10,14 @@ link() {
 
   echo "Linking $target → $source"
 
-  if [ -e "$target" ] || [ -L "$target" ]; then
-    rm -rf "$target"
+  if [ -L "$target" ]; then
+    # Old symlink (ours or stale): safe to replace
+    rm -f "$target"
+  elif [ -e "$target" ]; then
+    # Real file or directory: keep it, never delete
+    local backup="$target.bak.$(date +%Y%m%d%H%M%S)"
+    echo "  Backing up existing $target → $backup"
+    mv "$target" "$backup"
   fi
 
   mkdir -p "$(dirname "$target")"
@@ -28,7 +34,7 @@ link "$DOTFILES/git/.gitconfig" "$HOME/.gitconfig"
 ###########
 # lazygit #
 ###########
-link "$DOTFILES/lazygit/" "$HOME/.config/lazygit"
+link "$DOTFILES/lazygit" "$HOME/.config/lazygit"
 
 #########
 # helix #
@@ -91,5 +97,10 @@ link "$DOTFILES/newsboat" "$HOME/.config/newsboat"
 # w3m #
 #######
 link "$DOTFILES/w3m" "$HOME/.w3m"
+
+#########
+# LaTeX #
+#########
+link "$DOTFILES/latex/.latexmkrc" "$HOME/.latexmkrc"
 
 echo "Dotfiles installation complete."
