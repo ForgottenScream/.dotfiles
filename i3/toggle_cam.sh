@@ -1,4 +1,10 @@
 #!/usr/bin/env bash
+set -euo pipefail
+
+if [ -z "${1:-}" ]; then
+	echo "Usage: $(basename "$0") <vm>" >&2
+	exit 1
+fi
 
 VM="$1"
 DEVICE="sys-usb:4-7"
