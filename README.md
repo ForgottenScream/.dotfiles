@@ -15,8 +15,9 @@ This repository contains configuration for:
   - `bash/`
   - `zsh/`
 
-- **Editor**
+- **Editors**
   - `nvim/` — Neovim configuration (plugins, LSP, formatting, keybindings)
+  - `helix/` — Helix configuration and language settings
 
 - **Terminal & Multiplexing**
   - `tmux/` — session management and workflow optimization
@@ -24,14 +25,20 @@ This repository contains configuration for:
 - **Window Management & Desktop**
   - `i3/` — tiling window manager configuration
   - `picom/` — compositor
-  - `x11/` — X11-related configuration
+  - `X11/` — X11-related configuration
   - `dunst/` — notification daemon
 
 - **Tooling & Utilities**
   - `git/` — git configuration and aliases
+  - `lazygit/` — lazygit configuration
   - `newsboat/` — RSS feed reader
   - `latex/` — LaTeX tooling and templates
-  - `fonts/` — user-installed fonts
+  - `w3m/` — terminal web browser
+
+- **Provisioning**
+  - `install.sh` — symlinks configs into place (backs up existing files)
+  - `salt/` — Qubes OS Salt states for building qubes
+  - `pwsh/` — PowerShell package manifest and installer (Windows)
 
 ---
 
