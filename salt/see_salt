@@ -14,7 +14,7 @@ fi
 
 printf "\n\n"
 printf "Run a state with:\n"
-printf "sudo qubesctl state.sls <name> saltevn=user\n\n"
+printf "sudo qubesctl state.sls <name> saltenv=user\n\n"
 
 printf "To run a state that requires installing anything, target the template based off of:\n"
 printf "sudo qubesctl --targets=<template> state.sls <name> saltenv=user\n\n"

@@ -76,8 +76,8 @@ dev-mullvad-browser:
 
 dev-teams-for-linux-key:
   cmd.run:
-    - name: curl -1sLf -o /tmp/teams-for-linux.asc https://repo.teamsforlinux.de/teams-for-linux.asc
-    - creates: /tmp/teams-for-linux.asc
+    - name: curl -1sLf -o /etc/pki/rpm-gpg/teams-for-linux.asc https://repo.teamsforlinux.de/teams-for-linux.asc
+    - creates: /etc/pki/rpm-gpg/teams-for-linux.asc
     - env:
       - https_proxy: http://localhost:8082
     - require:
@@ -85,8 +85,8 @@ dev-teams-for-linux-key:
 
 dev-teams-for-linux-import:
   cmd.run:
-    - name: rpm --import /tmp/teams-for-linux.asc
-    - require:
+    - name: rpm --import /etc/pki/rpm-gpg/teams-for-linux.asc
+    - onchanges:
       - cmd: dev-teams-for-linux-key
 
 dev-teams-for-linux-repo:
@@ -103,7 +103,7 @@ dev-teams-for-linux:
     - pkgs:
       - teams-for-linux
     - refresh: True
-    - require: 
+    - require:
       - cmd: dev-teams-for-linux-repo
 
 {% elif grains['id'] == 'dev' %}
