@@ -1,0 +1,21 @@
+@{
+    # winget packages. Scope: User (default) or Machine (needs elevation).
+    # install-packages.ps1: missing -> install, outdated -> upgrade.
+    WinGet = @(
+        @{ Id = 'Neovim.Neovim'; Scope = 'Machine' }   # wix/MSI, Program Files
+        @{ Id = 'Helix.Helix' }                         # portable zip
+        @{ Id = 'junegunn.fzf' }
+        @{ Id = 'BurntSushi.ripgrep.MSVC' }
+        @{ Id = 'ajeetdsouza.zoxide' }
+        @{ Id = 'sharkdp.bat' }
+        @{ Id = 'eza-community.eza' }
+    )
+
+    # PSGallery modules, CurrentUser scope. Version = NuGet range, optional.
+    PSResource = @(
+        @{ Name = 'Microsoft.WinGet.Client' }           # used by install-packages.ps1 itself
+        @{ Name = 'PSFzf' }
+        @{ Name = 'PSScriptAnalyzer' }
+        @{ Name = 'Pester'; Version = '[5.0,6.0)' }
+    )
+}
