@@ -84,7 +84,12 @@ if ((Test-Path $wtSettings) -and (Test-Path $wtMine)) {
         $names = $mine.schemes | ForEach-Object { $_.name }
         $cfg.schemes = @(@($cfg.schemes) | Where-Object { $_ -and $_.name -notin $names }) + @($mine.schemes)
     }
-    foreach ($k in @($mine.Keys | Where-Object { $_ -notin 'profiles', 'schemes' })) { $cfg[$k] = $mine[$k] }
+    if ($mine.keybindings) {
+        # replace by keys, keep every other binding (WT writes its own ctrl+c / ctrl+v entries)
+        $keys = $mine.keybindings | ForEach-Object { $_.keys }
+        $cfg.keybindings = @(@($cfg.keybindings) | Where-Object { $_ -and $_.keys -notin $keys }) + @($mine.keybindings)
+    }
+    foreach ($k in @($mine.Keys | Where-Object { $_ -notin 'profiles', 'schemes', 'keybindings' })) { $cfg[$k] = $mine[$k] }
 
     $before = $raw | ConvertFrom-Json -AsHashtable | ConvertTo-Json -Depth 32
     $after  = $cfg | ConvertTo-Json -Depth 32

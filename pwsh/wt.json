@@ -29,5 +29,11 @@
             "brightCyan": "#86E1FC",
             "brightWhite": "#C8D3F5"
         }
+    ],
+    "keybindings": [
+        {
+            "id": null,
+            "keys": "ctrl+v"
+        }
     ]
 }
