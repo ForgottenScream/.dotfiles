@@ -8,6 +8,7 @@
               Scope User  -> silent, no admin.
               Scope Machine -> winget default mode, installer raises UAC (admin credentials).
     Modules : PSResourceGet, CurrentUser scope, highest version inside the Version range.
+    GitHub  : release asset zip, latest tag, extracted to Dest, optional Authenticode check.
     Overlay : $env:PWSH_LOCAL > $env:OneDriveCommercial\Projects\pwsh-local > ~/.config/pwsh
 
     Run as daily user from the copied folder (local path, not \\wsl$):
@@ -18,7 +19,8 @@
 param(
     [string]$LocalPath,
     [switch]$SkipWinGet,
-    [switch]$SkipModules
+    [switch]$SkipModules,
+    [switch]$SkipGitHub
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,6 +42,7 @@ $base = Import-PowerShellDataFile (Join-Path $PSScriptRoot 'packages.psd1')
 $winget = @($base.WinGet)
 $modules = @($base.PSResource)
 $ignoreDup = @($base.IgnoreDuplicates)
+$github = @($base.GitHubRelease)
 
 $overlay = Resolve-LocalOverlay -Override $LocalPath
 if ($overlay) {
@@ -47,6 +50,7 @@ if ($overlay) {
     $winget += @($extra.WinGet)
     $modules += @($extra.PSResource)
     $ignoreDup += @($extra.IgnoreDuplicates)
+    $github += @($extra.GitHubRelease)
     Write-Verbose "Overlay: $overlay"
 } else {
     Write-Verbose 'Overlay: none found'
@@ -54,10 +58,12 @@ if ($overlay) {
 
 $winget = $winget | Where-Object { $_ } | ForEach-Object { [pscustomobject]$_ }
 $modules = $modules | Where-Object { $_ } | ForEach-Object { [pscustomobject]$_ }
+$github = $github | Where-Object { $_ } | ForEach-Object { [pscustomobject]$_ }
 $ignoreKeys = $ignoreDup | Where-Object { $_ } | ForEach-Object { "$($_.Name)|$($_.Version)" }
 
 $report = [System.Collections.Generic.List[object]]::new()
 function Add-Row ($Kind, $Name, $Have, $Want, $Action, $Result) {
+    $Result = "$Result" -replace '\s+', ' '   # one line per row, even for multi-line error text
     $report.Add([pscustomobject]@{
         Kind = $Kind; Name = $Name; Installed = $Have; Target = $Want; Action = $Action; Result = $Result
     })
@@ -126,6 +132,55 @@ if (-not $SkipModules) {
             Add-Row module $m.Name $haveV $target.Version $action 'ok'
         } catch {
             Add-Row module $m.Name $haveV $target.Version $action "FAIL: $($_.Exception.Message)"
+        }
+    }
+}
+
+# ------------------------------------------------------------------ GitHub release assets
+if (-not $SkipGitHub) {
+    foreach ($g in $github) {
+        $dest   = $g.Dest -replace '^~', $HOME
+        $marker = Join-Path $dest '.release'
+        $have   = if (Test-Path $marker) { (Get-Content -LiteralPath $marker -Raw).Trim() } else { '-' }
+
+        try {
+            $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$($g.Repo)/releases/latest" -Verbose:$false
+        } catch {
+            Add-Row github $g.Repo $have '?' 'find' "FAIL: $($_.Exception.Message)"; continue
+        }
+        $want  = $rel.tag_name
+        $asset = $rel.assets | Where-Object name -eq $g.Asset | Select-Object -First 1
+        if (-not $asset) { Add-Row github $g.Repo $have $want 'find' "FAIL: asset $($g.Asset) not in $want"; continue }
+
+        $action = if ($have -eq '-') { 'install' } elseif ($have -ne $want) { 'upgrade' } else { 'none' }
+        if ($action -eq 'none') { Add-Row github $g.Repo $have $want 'none' 'ok'; continue }
+        if (-not $PSCmdlet.ShouldProcess("$($g.Repo) $want -> $dest", "github $action")) {
+            Add-Row github $g.Repo $have $want $action 'whatif'; continue
+        }
+
+        $zip = Join-Path ([IO.Path]::GetTempPath()) "$([guid]::NewGuid()).zip"
+        $tmp = "$dest.new"
+        try {
+            Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -Verbose:$false
+            if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+            Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
+
+            if ($g.Verify -and $IsWindows) {
+                $sig = Get-AuthenticodeSignature (Join-Path $tmp $g.Verify)
+                if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+                    throw "signature check failed on $($g.Verify): $($sig.Status)"
+                }
+            }
+            # swap: old folder out, new folder in (fails if the LSP is running and holds files)
+            if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+            New-Item -ItemType Directory -Path (Split-Path $dest) -Force | Out-Null
+            Move-Item -LiteralPath $tmp -Destination $dest
+            Set-Content -LiteralPath $marker -Value $want -Encoding utf8NoBOM
+            Add-Row github $g.Repo $have $want $action 'ok'
+        } catch {
+            Add-Row github $g.Repo $have $want $action "FAIL: $($_.Exception.Message)"
+        } finally {
+            Remove-Item $zip, $tmp -Recurse -Force -ErrorAction Ignore
         }
     }
 }
