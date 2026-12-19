@@ -1,8 +1,8 @@
 # ~/.config/pwsh/env.ps1  -- environment (zsh: .zshenv)
 
 # ------------------------------------------------------------------ editors
-# nvim default; helix while migrating. Switch per session: $env:EDITOR = 'hx'
-$env:EDITOR = 'nvim'
+# helix only on Windows (nvim stays on Linux while migrating nvim -> helix)
+$env:EDITOR = 'hx'
 $env:VISUAL = $env:EDITOR          # PSReadLine ViEditVisually (v) reads VISUAL, then EDITOR
 
 # ------------------------------------------------------------------ fzf
