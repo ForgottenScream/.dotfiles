@@ -91,6 +91,7 @@ auto-format = true
 
 [language-server.powershell-es]
 command = "pwsh"
+timeout = 60
 args = [
   "-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
   "$p = Join-Path $HOME '.local/share/pses'; & (Join-Path $p 'PowerShellEditorServices/Start-EditorServices.ps1') -BundledModulesPath $p -LogPath (Join-Path $p 'pses.log') -SessionDetailsPath (Join-Path $p 'session.json') -HostName helix -HostProfileId 0 -HostVersion 1.0.0 -Stdio -LogLevel Warning"

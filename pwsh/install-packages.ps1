@@ -14,13 +14,15 @@
     Run as daily user from the copied folder (local path, not \\wsl$):
         ./install-packages.ps1 -WhatIf
         ./install-packages.ps1
+        ./install-packages.ps1 -Prune      # also remove older module versions
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [string]$LocalPath,
     [switch]$SkipWinGet,
     [switch]$SkipModules,
-    [switch]$SkipGitHub
+    [switch]$SkipGitHub,
+    [switch]$Prune          # remove CurrentUser module versions older than the target
 )
 
 $ErrorActionPreference = 'Stop'
@@ -132,6 +134,33 @@ if (-not $SkipModules) {
             Add-Row module $m.Name $haveV $target.Version $action 'ok'
         } catch {
             Add-Row module $m.Name $haveV $target.Version $action "FAIL: $($_.Exception.Message)"
+        }
+    }
+}
+
+# ------------------------------------------------------------------ prune old module versions
+# Install-PSResource adds versions side by side; old ones pile up (Graph ~40 MB each) and can
+# shadow or conflict (the Graph.Authentication 2.41.1 issue). Only CurrentUser, only listed modules,
+# only versions below the target. A version loaded in this session is locked: reported, not fatal.
+if ($Prune -and -not $SkipModules) {
+    foreach ($m in $modules) {
+        $findArgs = @{ Name = $m.Name; Repository = 'PSGallery' }
+        if ($m.Version) { $findArgs.Version = $m.Version }
+        $target = try { Find-PSResource @findArgs -Verbose:$false | Sort-Object Version -Descending | Select-Object -First 1 } catch { $null }
+        if (-not $target) { continue }
+
+        $old = Get-InstalledPSResource -Name $m.Name -Scope CurrentUser -ErrorAction SilentlyContinue -Verbose:$false |
+               Where-Object { $_.Version -lt $target.Version }
+        foreach ($o in $old) {
+            if (-not $PSCmdlet.ShouldProcess("$($m.Name) $($o.Version)", 'Uninstall old version')) {
+                Add-Row prune $m.Name $o.Version $target.Version 'remove' 'whatif'; continue
+            }
+            try {
+                Uninstall-PSResource -Name $m.Name -Version $o.Version.ToString() -Scope CurrentUser -Verbose:$false
+                Add-Row prune $m.Name $o.Version $target.Version 'remove' 'ok'
+            } catch {
+                Add-Row prune $m.Name $o.Version $target.Version 'remove' "FAIL: $($_.Exception.Message)"
+            }
         }
     }
 }
