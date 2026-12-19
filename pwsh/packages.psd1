@@ -2,7 +2,6 @@
     # winget packages. Scope: User (default) or Machine (needs elevation).
     # install-packages.ps1: missing -> install, outdated -> upgrade.
     WinGet = @(
-        @{ Id = 'Neovim.Neovim'; Scope = 'Machine' }   # wix/MSI, Program Files
         @{ Id = 'Helix.Helix' }                         # portable zip
         @{ Id = 'junegunn.fzf' }
         @{ Id = 'BurntSushi.ripgrep.MSVC' }
