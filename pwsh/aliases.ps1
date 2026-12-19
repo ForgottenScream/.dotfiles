@@ -17,18 +17,24 @@ function which { param([Parameter(Mandatory)][string]$Name) (Get-Command $Name -
 # so new/changed functions vanish when it returns. Open a new tab, or type at the prompt:
 #     . $PROFILE.CurrentUserAllHosts
 
-# Pull pwsh/ from the WSL repo into local staging, deploy. -Packages also runs install-packages.ps1.
+# Pull the Windows-relevant folders from the WSL repo into local staging, deploy.
+# -Packages also runs install-packages.ps1.
 # Copy (not run from \\wsl.localhost): UNC scripts are blocked by RemoteSigned.
 function Update-Dotfiles {
     [CmdletBinding(SupportsShouldProcess)]
     param([switch]$Packages)
-    $src = (wsl.exe -e sh -c 'wslpath -w "$HOME/.dotfiles/pwsh"' | Out-String).Trim()
-    if (-not $src -or -not (Test-Path $src)) { throw "WSL repo not found ($src)" }
-    $pwshStage = Join-Path $HOME '.dotfiles' 'pwsh'
-    if ($PSCmdlet.ShouldProcess($pwshStage, "Copy $src")) {
-        New-Item -ItemType Directory -Path $pwshStage -Force | Out-Null
-        Copy-Item -Path (Join-Path $src '*') -Destination $pwshStage -Recurse -Force   # contents, avoids pwsh\pwsh nesting
+    $repo = (wsl.exe -e sh -c 'wslpath -w "$HOME/.dotfiles"' | Out-String).Trim()
+    if (-not $repo -or -not (Test-Path $repo)) { throw "WSL repo not found ($repo)" }
+    foreach ($folder in 'pwsh', 'helix') {
+        $src   = Join-Path $repo $folder
+        $stage = Join-Path $HOME '.dotfiles' $folder
+        if (-not (Test-Path $src)) { Write-Warning "dots: $folder not in repo, skipped"; continue }
+        if ($PSCmdlet.ShouldProcess($stage, "Copy $src")) {
+            New-Item -ItemType Directory -Path $stage -Force | Out-Null
+            Copy-Item -Path (Join-Path $src '*') -Destination $stage -Recurse -Force   # contents, avoids x\x nesting
+        }
     }
+    $pwshStage = Join-Path $HOME '.dotfiles' 'pwsh'
     if ($Packages) { & (Join-Path $pwshStage 'install-packages.ps1') -WhatIf:$WhatIfPreference }
     & (Join-Path $pwshStage 'install.ps1') -WhatIf:$WhatIfPreference
 }

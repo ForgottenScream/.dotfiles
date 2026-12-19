@@ -4,7 +4,8 @@
     Deploy pwsh dotfiles: copy *.ps1 parts to ~/.config/pwsh and point $PROFILE at them.
 
 .DESCRIPTION
-    Also merges wt.json into Windows Terminal settings.json (backup first).
+    Also copies ../helix/*.toml to %APPDATA%\helix and merges wt.json into
+    Windows Terminal settings.json (backups first).
     Run from the local staging copy (not \\wsl$), after install-packages.ps1:
         ./install.ps1 -WhatIf
         ./install.ps1
@@ -56,6 +57,25 @@ if ($current -and $current.Trim() -eq $stub.Trim()) {
         New-Item -ItemType Directory -Path (Split-Path $profilePath) -Force | Out-Null
         Set-Content -LiteralPath $profilePath -Value $stub -Encoding utf8NoBOM
         Write-Output "Profile stub: written ($profilePath)"
+    }
+}
+
+# ------------------------------------------------------------------ helix (sibling helix/ folder in staging)
+# Linux: ~/.config/helix   Windows: %APPDATA%\helix. Runtime (grammars, themes) ships with the winget zip.
+$hxSrc  = Join-Path (Split-Path $PSScriptRoot) 'helix'
+$hxDest = Join-Path $env:APPDATA 'helix'
+if ($env:APPDATA -and (Test-Path $hxSrc)) {
+    foreach ($f in Get-ChildItem $hxSrc -File -Filter '*.toml') {
+        $target = Join-Path $hxDest $f.Name
+        $same = (Test-Path $target) -and
+                ((Get-FileHash $target).Hash -eq (Get-FileHash $f.FullName).Hash)
+        if ($same) { continue }
+        if ($PSCmdlet.ShouldProcess($target, "Copy helix/$($f.Name)")) {
+            New-Item -ItemType Directory -Path $hxDest -Force | Out-Null
+            if (Test-Path $target) { Copy-Item -LiteralPath $target -Destination "$target.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')" }
+            Copy-Item -LiteralPath $f.FullName -Destination $target -Force
+            Write-Output "helix: $($f.Name) -> $hxDest"
+        }
     }
 }
 
